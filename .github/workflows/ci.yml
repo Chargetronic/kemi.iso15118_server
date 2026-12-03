@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the project. See NOTICE.
+
+# Tests of Kemi: Go (the kemi process, fleetgen), the Matter bridge, the
+# images (built, not pushed) with a vulnerability scan, the SPDX headers, the
+# DCO sign-off and a secret scan of the whole history. No secrets used,
+# nothing published.
+name: CI
+on:
+  push:
+    branches: [main]  # branches are checked by their pull request
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'  # weekly: vulnerabilities published after the last change
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/check-headers.sh
+  dco:
+    # Developer Certificate of Origin: every commit of a pull request is signed off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Signed-off-by in every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            author=$(git log -1 --format='%an <%ae>' "$c")
+            if ! git log -1 --format=%B "$c" | grep -qF "Signed-off-by: $author"; then
+              echo "::error::$(git log -1 --format='%h %s' "$c"): no 'Signed-off-by: $author' (git commit -s)"
+              bad=1
+            fi
+          done
+          exit $bad
+  go:
+    runs-on: ubuntu-24.04
+    env:
+      LIBCBV2G_TAG: v0.3.2
+      CGO_ENABLED: '1'
+      CGO_CFLAGS: -I/opt/cbv2g/include
+      CGO_LDFLAGS: -L/opt/cbv2g/lib
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cbv2g
+        with:
+          path: /opt/cbv2g
+          key: libcbv2g-${{ env.LIBCBV2G_TAG }}-ubuntu-24.04
+      - name: libcbv2g (as in Dockerfile)
+        if: steps.cbv2g.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build
+          git clone --depth 1 --branch "$LIBCBV2G_TAG" https://github.com/EVerest/libcbv2g.git /tmp/libcbv2g
+          cmake -S /tmp/libcbv2g -B /tmp/libcbv2g/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX=/opt/cbv2g
+          cmake --build /tmp/libcbv2g/build
+          sudo cmake --install /tmp/libcbv2g/build
+      - name: gofmt, go vet, go test
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go test -count=1 ./...
+      - name: govulncheck (known vulnerabilities reachable from the code; fails on any)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          govulncheck ./...
+      - name: go-licenses (licences of the linked modules; fails on a forbidden or unknown one)
+        run: |
+          go install github.com/google/go-licenses@v1.6.0
+          go-licenses check ./... --ignore github.com/chargetronic/kemi.iso15118_server --disallowed_types=forbidden,restricted,unknown
+  matter:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: matter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - name: npm audit (production dependencies; fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: build both images (Kemi, the Matter bridge)
+        run: |
+          cp .env.example .env
+          docker compose --profile matter build
+      - name: trivy (a fixable high or critical vulnerability fails)
+        run: |
+          for i in $(docker compose --profile matter config --images | sort -u); do
+            echo "::group::$i"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/trivy:/root/.cache/" \
+              aquasec/trivy:0.76.2 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+              --exit-code 1 "$i" || fail=1
+            echo "::endgroup::"
+          done
+          exit ${fail:-0}
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks (whole history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 git /repo --redact -v

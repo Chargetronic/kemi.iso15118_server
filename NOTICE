@@ -1,0 +1,15 @@
+Kemi — ISO 15118 server for a home energy management system (HEMS)
+Copyright Contributors to the Kemi project.
+Initial contribution copyright 2026 Salute Solutions Oy (Chargetronic).
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Patent notice: PATENTS.md.
+
+Kemi is derived from Imatra (https://github.com/chargetronic/imatra.iso15118_server),
+Copyright Contributors to the Imatra project, licensed under the Apache License,
+Version 2.0. The imported commit and the files taken from it: docs/provenance.md.
+
+This product includes libcbv2g (EVerest project, LF Energy), licensed under
+the Apache License, Version 2.0.
+
+Third-party components and their licences: THIRD_PARTY.md.

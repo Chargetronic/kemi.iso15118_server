@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the project. See NOTICE.
+
+# Kemi on a Linux HEMS or a Raspberry Pi: one container, state in one volume.
+#   cp .env.example .env    then edit
+#   docker compose up -d --build
+#   docker compose exec kemi kemi keys create hems --rights read,control
+# Devices (own mode, a bench): docker compose exec -T kemi kemi-pki device <id> > <id>.pem
+name: kemi
+
+services:
+  kemi:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    # host network: the devices reach the broker on the HEMS's own address
+    # (and its mDNS name); the API is on the HEMS's address too
+    network_mode: host
+    volumes: ["kemi-data:/data"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Optional: the Matter bridge (docs/matter.md). Start with
+  #   docker compose exec kemi kemi keys create matter --rights read,control
+  #   (put the key in .env as KEMI_MATTER_API_KEY), then
+  #   docker compose --profile matter up -d --build
+  matter:
+    profiles: ["matter"]
+    build: ./matter
+    restart: unless-stopped
+    env_file: .env
+    # host network: Matter needs IPv6 and mDNS on the home network
+    network_mode: host
+    volumes: ["matter-data:/data"]
+    depends_on: [kemi]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  kemi-data:
+  matter-data:

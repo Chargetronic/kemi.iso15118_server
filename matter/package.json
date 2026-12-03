@@ -1,0 +1,23 @@
+{
+  "name": "kemi-matter",
+  "version": "0.1.0",
+  "description": "Matter bridge for Kemi: each charger as a Matter EVSE, control only from the HEMS fabric",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/main.js",
+  "bin": { "kemi-matter": "dist/src/main.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test dist/test/unit.test.js dist/test/e2e-kemi.js",
+    "start": "node dist/src/main.js"
+  },
+  "dependencies": {
+    "@matter/main": "0.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "~5.9.3"
+  }
+}

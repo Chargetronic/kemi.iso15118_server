@@ -1,0 +1,57 @@
+# Changelog
+
+Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
+
+## [0.1.0-preview.1] - 2026-12-04
+
+The first public version, a preview. Tested on a bench with simulated
+devices and a simulated EV; not yet in a real HEMS network, with a real
+SmartPlug, on arm64 or with real vehicles (README, "Status").
+
+### Added
+
+- Before publication: SECURITY.md, CONTRIBUTING.md (DCO), CODE_OF_CONDUCT.md;
+  CI (headers, DCO, Go tests with govulncheck and go-licenses, the Matter
+  bridge tests with npm audit, both images with trivy, gitleaks); Dependabot.
+  The Matter bridge image without npm and npx (not used at runtime).
+- Core: one process on SQLite; the ISO 15118-2 / DIN 70121 / PWM engine of
+  Imatra; its own MQTT broker (8883, mTLS) with the registry bridge to the
+  service layer; own PKI or the service layer's; the local API `/v1`.
+- Matter bridge (`matter/`, compose profile `matter`): each device as a
+  Matter EVSE, commands only from the HEMS's fabric.
+- Power model (Imatra ADR-006): limits in A or W, 0 = pause, no 6 A floor in
+  digital sessions, phases per session, OCPP 2.0.1 charging profiles and the
+  composite schedule.
+- ISO 15118-20 AC (EIM, Dynamic and Scheduled), preview, off by default
+  (`ISO20_ENABLED`): from Imatra `v0.2.0-preview.1`; offered only on TLS 1.3
+  connections; one cache algorithm on the device for -2 and -20 (Imatra
+  ADR-005); MeterInfo from the device's energy readings in memory.
+- Phases fallback: an EV that leaves a one-phase offer gets both modes for
+  the rest of the plug-in (`phases.rejected`); `basic_phases` in
+  `limit.changed` with a limit in watts.
+- Bench: `fleetgen` in the image, `deploy/bench/bench.sh`, guides
+  `docs/bench.md`, `docs/testing.md`, the report `docs/test-report.md`.
+
+### Fixed (before the first version; most carried over from Imatra)
+
+- Security: gorilla/websocket with the fix for GO-2026-6278; the Kemi and
+  Matter bridge images upgrade the base image's packages (Debian 12:
+  `libpam-modules` CVE-2025-6020, `libzstd1` CVE-2026-124851), as Imatra's.
+- A pause is sent with `limit_a` 6 and `pause: true`: a device that does not
+  know the pause read 0 as "no limit". Such a device is reported once per
+  command (`pause.unsupported`).
+- Matter: SupplyState Disabled only once the device confirmed the pause.
+- Blocking: the block list watcher of `kemi-run.sh` could stop for good at
+  the start of the container (`set -e`, the broker not listening yet), and
+  blocks then did not reach the broker. It now survives and logs each ACL
+  update; `bench.sh block` saves diagnostics on a failure.
+- `bench.sh`: the broker certificate check failed although the certificate
+  verified (pipefail).
+
+### Known issues
+
+- ISO 15118-20 is a preview and off by default: checked only with Josev
+  0.31.2, which cannot follow a schedule renegotiation or a pause in the
+  charging loop and never asks for MeterInfo; the vehicle certificate chain
+  is not validated (as in Imatra `v0.2.0-preview.1`).
+- The local API is plain HTTP, for the home network only (SECURITY.md).

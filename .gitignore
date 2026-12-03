@@ -1,0 +1,32 @@
+# local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.pem
+!**/testdata/**/*.pem
+
+# build and test output
+/bin/
+/dist/
+node_modules/
+/matter/dist/
+coverage.out
+*.test
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+results/
+
+# Kemi databases (tests, local runs)
+*.db
+*.db-wal
+*.db-shm
