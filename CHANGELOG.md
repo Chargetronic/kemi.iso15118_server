@@ -2,6 +2,14 @@
 
 Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
+## [Unreleased]
+
+### Fixed
+
+- Matter bridge image: `/data` is owned by the `node` user the bridge runs
+  as. A new volume was owned by root, and the bridge stopped at its first
+  start with `EACCES ... mkdir '/data/matter'`.
+
 ## [0.1.0-preview.1] - 2026-12-04
 
 The first public version, a preview. Tested on a bench with simulated
