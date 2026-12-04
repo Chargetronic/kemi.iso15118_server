@@ -21,6 +21,9 @@ COPY --from=build /src/package.json ./
 COPY --from=build /src/node_modules ./node_modules
 COPY --from=build /src/dist/src ./dist/src
 ENV NODE_ENV=production MATTER_STORAGE_PATH=/data/matter
+# /data owned by the user the bridge runs as: a new volume takes the owner of
+# the image's directory; without it the bridge cannot write its storage (EACCES)
+RUN mkdir -p /data && chown node:node /data
 VOLUME /data
 # 5540/udp: Matter (IPv6, operational); mDNS 5353/udp for discovery
 USER node
