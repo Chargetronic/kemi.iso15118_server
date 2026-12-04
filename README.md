@@ -38,6 +38,26 @@ Scope and decisions: [docs/scope.md](docs/scope.md); how it works:
 Testing it on a HEMS: [docs/testing.md](docs/testing.md); what has been run:
 [docs/test-report.md](docs/test-report.md); changes: [CHANGELOG.md](CHANGELOG.md).
 
+## Requirements
+
+Measured on the reference bench, 64-bit Linux x86-64 ([docs/test-report.md](docs/test-report.md)).
+Kemi is built for one household: a few charging devices at the same time.
+
+| Component | Memory | CPU | Disk |
+|---|---|---|---|
+| Kemi (engine, MQTT broker, SQLite; one container) | 128 MB | a quarter of an x86 core | about 170 MB |
+| Matter bridge (optional, a separate container) | 192 MB | a quarter of an x86 core | about 505 MB |
+
+- On 128 MB and a quarter of a core Kemi ran 50 charging devices without
+  errors (3-minute bench runs) and starts in about 1 s.
+- The Matter bridge on 192 MB was verified with up to 10 charging devices.
+  Larger installations need more memory for the bridge (with 50 devices it was
+  restarted for lack of memory at 192 MB, not at 256 MB); this is being measured.
+- Add the host OS and Docker with Compose v2, or Debian 12+ without Docker
+  (glibc 2.36+, Mosquitto 2.0+).
+- Not tested yet: arm64 / Raspberry Pi (a quarter of an x86 core is roughly
+  one Raspberry Pi 4 core, an estimate), long runs, real vehicles.
+
 ## Run
 
 On a Linux HEMS or a Raspberry Pi with Docker:
