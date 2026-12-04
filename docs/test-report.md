@@ -7,6 +7,55 @@ in [bench.md](bench.md), what a tester should try in [testing.md](testing.md).
 The runs below were made before the first public version: the branch names
 and commit hashes refer to the development history, which is not public.
 
+## 04.12.2026, reference bench, `v0.1.0-preview.1` (`c668e51`)
+
+Host: VM on an Intel Core i5-8250U (1.6 GHz, up to 3.4 GHz turbo), Debian 13,
+Docker. The limit (`docker update --cpus --memory`) applies to the Kemi
+container only (engine and Mosquitto); the device fleet runs in its own
+container. ISO 15118-20 off, the Matter bridge not running.
+
+**Capacity under a resource limit** (`BENCH_CPUS`, `BENCH_MEM`, `BENCH_N`,
+`BENCH_MINUTES=3 deploy/bench/bench.sh capacity`; 70 % ISO 15118-2 and 30 %
+PWM sessions over TLS, a limit to all devices halfway):
+
+| Limit | Devices | V2G p95, ms | Limit to all, p95, ms | CPU peak, % of a core | Memory peak, MiB | Result |
+|---|---|---|---|---|---|---|
+| 1 core / 1 GB | 4 | 42.6 | 69 | 6.9 | 27 | pass |
+| 1 core / 1 GB | 20 | 45.4 | 69 | 4.8 | 35 | pass |
+| 1 core / 1 GB | 50 | 44.5 | 121 | 25.7 | 44 | pass |
+| 0.5 core / 512 MB | 4 | 42.8 | 53 | 1.5 | 45 | pass |
+| 0.5 core / 512 MB | 20 | 45.5 | 81 | 5.5 | 46 | pass |
+| 0.5 core / 512 MB | 50 | 44.9 | 171 | 26.0 | 47 | pass |
+| 0.25 core / 256 MB | 4 | 45.0 | 49 | 1.6 | 46 | pass |
+| 0.25 core / 256 MB | 20 | 44.2 | 147 | 4.3 | 49 | pass |
+| 0.25 core / 256 MB | 50 | 44.5 | 527 | 18.1 (at the limit) | 52 | pass |
+
+In every run: all sessions started and ended, no timeouts, no lost
+connections, the limit delivered to all devices. The V2G response time does
+not depend on the number of devices or the limit. The load shows only when a
+limit goes to all devices at once; at a quarter of a core this stretches to
+0.5 s (p95) for 50 devices.
+
+**Start from an empty volume** (`PKI_MODE=own`: the CA, the broker
+certificate and the secrets are made at the first start), a quarter of a core:
+
+| Memory limit | Healthy after | Memory peak, MiB | Out of memory |
+|---|---|---|---|
+| 128 MB | 1 s | 17 | no |
+| 64 MB | 1 s | 15 | no |
+
+Memory was sampled once a second: a shorter peak may be missed.
+
+**Disk and host:** the image 164 MB; the data volume 8.8 MB after all bench
+runs (about 100 test devices, some hundreds of sessions); `dockerd` 91 MiB
+and `containerd` 42 MiB resident on the bench host.
+
+**Requirements from these runs** (README, "Requirements"): Kemi 128 MB and a
+quarter of an x86-64 core; up to 10 charging devices recommended, leaving a
+margin for bursts (a limit to all at once, many plug-ins at the same time);
+up to 50 tested. Not measured: arm64 / Raspberry Pi, the Matter bridge, an
+install without Docker.
+
 ## 29.11.2026, reference bench, `main` (`fab4e43`)
 
 `bench.sh all` on `kemi-bench` after the update: tls pass (the broker

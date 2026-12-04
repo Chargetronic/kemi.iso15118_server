@@ -38,6 +38,17 @@ Scope and decisions: [docs/scope.md](docs/scope.md); how it works:
 Testing it on a HEMS: [docs/testing.md](docs/testing.md); what has been run:
 [docs/test-report.md](docs/test-report.md); changes: [CHANGELOG.md](CHANGELOG.md).
 
+## Requirements
+
+Measured on the reference bench ([docs/test-report.md](docs/test-report.md)):
+
+| | |
+|---|---|
+| Kemi (engine and broker, one container) | 128 MB RAM and a quarter of an x86-64 core to start and run; 200 MB disk (image 164 MB, data) |
+| Charging devices | **up to 10 recommended**; up to 50 tested on the same 128 MB / quarter-core limit |
+| Host | Linux 64-bit; with Docker and Compose v2 about 512 MB RAM in total (OS, Docker, Kemi); or Debian 12+ without Docker (glibc 2.36+, Mosquitto 2.0+) |
+| Not measured yet | arm64 / Raspberry Pi (a quarter of an x86 core is roughly one Raspberry Pi 4 core, an estimate), the Matter bridge (a separate Node.js container), an install without Docker |
+
 ## Run
 
 On a Linux HEMS or a Raspberry Pi with Docker:

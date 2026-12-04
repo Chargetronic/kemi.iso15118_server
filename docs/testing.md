@@ -6,8 +6,10 @@ how it works: [architecture.md](architecture.md).
 
 ## 1. What you need
 
-- A Linux host on the home network next to the HEMS: x86-64 or ARM64 (a
-  Raspberry Pi 4/5 works), 2 GB RAM or more, Docker with Compose v2. Home
+- A Linux host on the home network next to the HEMS, 64-bit, with Docker and
+  Compose v2. Kemi itself needs 128 MB RAM and a quarter of an x86-64 core
+  (up to 10 charging devices recommended, 50 tested); the host with the OS and
+  Docker about 512 MB in total ([README](../README.md), "Requirements"). Home
   Assistant OS itself is not a target: run Kemi on a separate Linux host or VM.
   Tested so far on an x86-64 VM with Debian 13; the image builds for ARM64
   too (`docker buildx`, see the Dockerfile), not yet run on a Pi.
