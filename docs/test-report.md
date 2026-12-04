@@ -50,11 +50,35 @@ Memory was sampled once a second: a shorter peak may be missed.
 runs (about 100 test devices, some hundreds of sessions); `dockerd` 91 MiB
 and `containerd` 42 MiB resident on the bench host.
 
+**Kemi on 128 MB and a quarter of a core, with the Matter bridge running**
+(a separate test stack with empty volumes; 3-minute runs): 4, 10 and 50
+devices pass; Kemi memory 31–55 MiB; a limit to all devices p95 53–109 ms
+with up to 10 devices, about 0.5 s with 50.
+
+**Matter bridge**, a quarter of a core. No Matter controller was connected:
+the bridge kept the endpoints and polled Kemi (each device every 2 s), with
+no subscribers. Without a limit it held 150 MiB.
+
+| Bridge memory limit | Start from an empty volume | 10 devices | 50 devices |
+|---|---|---|---|
+| 96 MB | does not start (out of memory) | — | — |
+| 128 MB | ready in 25 s, peak 107 MiB | 2 restarts (out of memory), peak 126 MiB | 9 restarts |
+| 192 MB | — | no restart, peak 158 MiB, CPU 3.9 % on average | 1 restart, peak 189 MiB |
+| 256 MB | — | no restart, peak 162 MiB, CPU 4.4 % on average | no restart, peak 251 MiB, CPU 9.8 % on average |
+
+The bridge's memory approaches any limit given with 50 devices: a long run
+will show whether this is the Node.js heap growing into the space or a leak.
+Found on the way: the bridge image did not create `/data` for its user, so
+the bridge stopped at its first start in Docker (fixed in this version's
+image, CHANGELOG).
+
+**Disk:** the Matter bridge image 505 MB; data after the runs with 10 and 50
+devices 5.2–5.8 MB (database with its WAL).
+
 **Requirements from these runs** (README, "Requirements"): Kemi 128 MB and a
-quarter of an x86-64 core; up to 10 charging devices recommended, leaving a
-margin for bursts (a limit to all at once, many plug-ins at the same time);
-up to 50 tested. Not measured: arm64 / Raspberry Pi, the Matter bridge, an
-install without Docker.
+quarter of an x86-64 core, 50 devices ran without errors; the Matter bridge
+192 MB and a quarter of a core, verified with up to 10 devices. Not measured:
+long runs, arm64 / Raspberry Pi, an install without Docker.
 
 ## 29.11.2026, reference bench, `main` (`fab4e43`)
 
