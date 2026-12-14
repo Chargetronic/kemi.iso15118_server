@@ -15,6 +15,8 @@ func cpuSeconds() float64 {
 	if syscall.GetProcessTimes(h, &c, &e, &k, &u) != nil {
 		return 0
 	}
-	t := func(f syscall.Filetime) float64 { return float64(uint64(f.HighDateTime)<<32|uint64(f.LowDateTime)) / 1e7 }
+	t := func(f syscall.Filetime) float64 {
+		return float64(uint64(f.HighDateTime)<<32|uint64(f.LowDateTime)) / 1e7
+	}
 	return t(k) + t(u)
 }
