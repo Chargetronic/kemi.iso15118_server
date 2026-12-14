@@ -2,6 +2,16 @@
 
 Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
+## Unreleased
+
+### Added
+
+- Windows and hosts without Mosquitto: a built-in broker (`KEMI_BROKER=embedded`,
+  with the devices' TLS and ACL, the block list and the bridge to the service
+  layer) and enrollment at the service layer at start (`KEMI_ENROLL_KEY`,
+  `KEMI_ENROLL_URL`; a simulator takes only a demo key). The process CPU
+  metric works on Windows.
+
 ## [0.1.0-preview.1] - 2026-12-04
 
 The first public version, a preview. Tested on a bench with simulated

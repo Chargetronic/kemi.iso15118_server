@@ -12,6 +12,8 @@ each keeps its own licence. Versions: `go.mod` and the Dockerfile.
 | [github.com/eclipse/paho.mqtt.golang](https://github.com/eclipse/paho.mqtt.golang) | MQTT client | EPL-2.0 or EDL-1.0 |
 | [github.com/gorilla/websocket](https://github.com/gorilla/websocket) | dependency of the MQTT client | BSD-2-Clause |
 | golang.org/x/net, golang.org/x/sync | dependencies of the MQTT client | BSD-3-Clause |
+| [github.com/mochi-mqtt/server/v2](https://github.com/mochi-mqtt/server) | the built-in broker (`KEMI_BROKER=embedded`) | MIT |
+| [github.com/rs/xid](https://github.com/rs/xid) | dependency of the built-in broker | MIT |
 
 This table follows `go.mod`.
 

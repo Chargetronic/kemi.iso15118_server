@@ -75,6 +75,32 @@ A bench device in own mode gets its certificate with
 Bench checks with simulated devices (TLS, block list, restart, capacity):
 [docs/bench.md](docs/bench.md), `deploy/bench/bench.sh all`.
 
+## Without Docker or Mosquitto (Windows, a single binary)
+
+Kemi can run its broker in its own process and register itself at the
+service layer, so one binary is enough, also on Windows (14.12.2026,
+preview):
+
+- `KEMI_BROKER=embedded`: the built-in broker does what Mosquitto does in the
+  image (devices on `KEMI_DEVICE_BIND`, default `:8883`, TLS with a client
+  certificate under `ca.crt`, each device only `dev/<CN>/#`, the block list;
+  Kemi itself on `127.0.0.1:MQTT_PORT` with `MQTT_SERVER_PASSWORD`; in layer
+  mode the bridge to `KEMI_LAYER_HOST`). One difference: a device that
+  publishes QoS 1 outside its own topics is disconnected (Mosquitto drops the
+  message only).
+- `KEMI_ENROLL_KEY` (a registration key from the service layer's account) and
+  `KEMI_ENROLL_URL` (its `/enroll/v1/server`): at every start Kemi enrolls as
+  a HEMS with its home-network addresses (`KEMI_LAN_ADDRS`, else the host's
+  private addresses), puts the layer's certificates into `KEMI_PKI_DIR` and
+  keeps the HEMS code the user enters in the account in
+  `KEMI_PKI_DIR/enrollment.json`. Its own keys are kept, so enrolling again
+  is the same HEMS. `KEMI_ENROLL_SIMULATOR=true` (a demo HEMS for tests)
+  takes only a demo key (`demo_...`).
+
+Cross-build for Windows: `CGO_ENABLED=1 GOOS=windows GOARCH=amd64
+CC=x86_64-w64-mingw32-gcc` with libcbv2g built by the same compiler. The
+Matter bridge is not part of this.
+
 ## Build and test without Docker
 
 Go 1.27, a C compiler and libcbv2g (see the Dockerfile):
