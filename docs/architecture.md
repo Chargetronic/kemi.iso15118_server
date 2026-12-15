@@ -84,7 +84,10 @@ Imatra's `/v1` contract without group activations (`internal/api`), plus:
 Plain HTTP in the home network with a key per client (`X-API-Key`; rights
 read, control, debug). A HEMS maker who exposes the API further puts its own
 TLS in front. Keys: `kemi keys create NAME --rights read,control`, or
-`KEMI_API_KEYS` from the maker's installer.
+`KEMI_API_KEYS` from the maker's installer (`name:key ...`, all rights). A
+new key under a name already set this way replaces the old one at the next
+start; a name no longer listed is revoked; a key revoked with the CLI stays
+revoked.
 
 ## 5. The registry over a bridge
 
