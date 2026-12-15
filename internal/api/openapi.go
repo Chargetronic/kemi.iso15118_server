@@ -35,7 +35,7 @@ func (s *Server) openapi(w http.ResponseWriter, _ *http.Request) {
 	withParams := func(o op, p []op) op { o["parameters"] = p; return o }
 	paths := op{
 		"/v1/devices":            op{"get": get("Devices with live state and attributes, by id, 1000 a page", "read")},
-		"/v1/devices/{id}":       op{"get": withParams(get("One device: live state, EV need, power, power estimate, limit in force, metering", "read"), dev)},
+		"/v1/devices/{id}":       op{"get": withParams(get("One device: live state, EV need, power, power estimate, limit in force, metering. Station ceiling (ADR-006): station_max_a is the static station limit (settings, the device's rated_a, the rules; a limit above it: 422); station_pwm_a the current the station offers by its own PWM in this plug-in; ceiling_a what holds the EV now, ceiling_source what set it (settings, rated_a, rated_current_a, install_max_current_a, station_pwm); phases as the device reported; limit.applied_a the current the device applied", "read"), dev)},
 		"/v1/devices/{id}/limit": op{"post": withParams(op{"summary": "Set a current limit (asynchronous; confirmed by the device)", "x-right": "control", "requestBody": limitBody, "responses": op{"202": op{"description": "accepted"}}}, dev), "delete": withParams(op{"summary": "Cancel the limit in force", "x-right": "control", "responses": op{"202": op{"description": "accepted"}}}, dev)},
 		"/v1/devices/{id}/charging-profiles": op{"put": withParams(get("Set a charging profile (OCPP SetChargingProfile): replaces the one with the same id, and the one with the same purpose and stack level", "control"), dev),
 			"get":    withParams(get("The device's charging profiles (OCPP GetChargingProfiles); ?purpose=", "read"), dev),

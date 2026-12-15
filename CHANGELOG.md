@@ -2,6 +2,30 @@
 
 Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
+## [Unreleased]
+
+### Added
+
+- Station ceiling in a digital session (ADR-006; from Imatra PR #41): the
+  server never gives the EV more than the station carries. Device protocol:
+  `cp` `station.max_a` (the station's current by its PWM, IEC 61851-1 Table
+  A.8; taken from `station.duty` when a device does not send it), `status`
+  `rated_a` and `phases` with `connect`, power ack `applied_a`. The station's
+  PWM caps EVSEMaxCurrent and the loop answer (ISO 15118-2 and -20), a change
+  gives a new loop answer at once; the schedule stays at the static ceiling.
+  Below the EV's declared minimum: a limit is raised to it within the ceiling
+  and the station's PWM, else the EV is given 0 (`limit.below_ev_min`).
+  `ev.not_drawing`: an EV in its loop allowed a current takes none for
+  `EV_NOT_DRAWING_S` (60 s). Database: schema 005. `/v1/devices/{id}`:
+  `station_pwm_a`, `rated_a`, `phases`, `ceiling_a`, `ceiling_source`,
+  `limit.applied_a`; a device's `rated_a` lowers the static limit (422 above
+  it). Events `limit.capped`, `limit.below_ev_min`, `ev.not_drawing`; metrics
+  `engine_limit_capped_total`, `engine_ev_not_drawing_total`.
+
+### Fixed
+
+- docs/architecture.md: the link to Imatra's device data flow.
+
 ## [0.1.0-preview.1] - 2026-12-04
 
 The first public version, a preview. Tested on a bench with simulated

@@ -34,8 +34,10 @@ gone: for the 2–20 devices of a home one process and one SQLite file do it.
 
 ## 2. The device protocol
 
-Unchanged from Imatra: [Imatra's dataflow-device](https://github.com/chargetronic/imatra.iso15118_server/blob/main/docs/dataflow/dataflow-device.md)
-and its AsyncAPI contract. A device does not know which build serves it
+Unchanged from Imatra: [Imatra's dataflow-device](https://github.com/chargetronic/imatra.iso15118_server/blob/main/docs/architecture/dataflow-device.md)
+and its AsyncAPI contract (`spec/asyncapi-device.yaml`), including the
+station ceiling fields (`cp` `station.max_a`, `status` `rated_a`/`phases`,
+ack `applied_a`). A device does not know which build serves it
 (D2). The broker address in its `cred/res` is the HEMS's local name or IP;
 the broker certificate carries it.
 
