@@ -252,6 +252,13 @@ func nnum(v sql.NullFloat64) any {
 	return v.Float64
 }
 
+func nfloat(v sql.NullFloat64) any {
+	if !v.Valid {
+		return nil
+	}
+	return v.Float64
+}
+
 func nint(v sql.NullInt64) any {
 	if !v.Valid {
 		return nil

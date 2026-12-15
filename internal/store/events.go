@@ -169,6 +169,7 @@ type Ack struct {
 	Applied   bool      // installed / applied; false: held (the device has it)
 	At        time.Time // when its ack reached the server (ADR-003)
 	Plug      string    // plug-in id the device was in
+	AppliedA  *float64  // power: the current the device actually applied
 }
 
 // Confirmed: the first confirmation of a command (rule 4 of ADR-001).
@@ -201,6 +202,14 @@ func (s *Store) AckCommands(ctx context.Context, acks []Ack) ([]Confirmed, error
 	}
 	var out []Confirmed
 	err := s.tx(ctx, func(tx *sql.Tx) error {
+		for _, a := range acks { // in order: the newest report of a command wins
+			if a.AppliedA != nil {
+				if _, err := tx.ExecContext(ctx, `UPDATE limits SET applied_a = ? WHERE command_id = ? AND device_id = ?`,
+					*a.AppliedA, a.CommandID, a.Device); err != nil {
+					return err
+				}
+			}
+		}
 		for _, a := range held {
 			if _, err := tx.ExecContext(ctx, `UPDATE limits SET delivered_at = COALESCE(delivered_at, ?)
 				WHERE command_id = ? AND device_id = ?`, US(a.At), a.CommandID, a.Device); err != nil {

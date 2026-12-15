@@ -200,29 +200,52 @@ func ruleA(rules map[string]any, k string) (float64, bool) {
 	return v, ok && v >= 6 && v <= 1000
 }
 
-// stationMax: the station limit as the engine uses it: the settings,
-// lowered by the device's rating and the installation's limit (rules).
-func (s *Server) stationMax(r *http.Request, device string) (float64, error) {
+// ceiling: the station ceiling as the engine uses it (ADR-006): the static
+// one (the settings, lowered by the device's rating and the business rules)
+// and the station's own PWM of this plug-in, which varies (a cap on the
+// limit, not part of the static ceiling).
+func (s *Server) ceiling(r *http.Request, device string) (map[string]any, float64, error) {
 	_, cfg, err := s.latestConfig(r, device)
 	if err != nil {
-		return 0, err
+		return nil, 0, err
 	}
 	c := s.def.MaxCurrentA
 	if v, ok := num(cfg["station"]["max_current_a"]); ok && v > 0 {
 		c = v
 	}
+	src := "settings"
 	var raw sql.NullString
-	if err := s.db.QueryRowContext(r.Context(), `SELECT rules FROM devices WHERE device_id = ?`, device).Scan(&raw); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return 0, err
+	var rated, pwm sql.NullFloat64
+	var phases sql.NullInt64
+	if err := s.db.QueryRowContext(r.Context(), `SELECT rules, rated_a, station_max_a, device_phases FROM devices WHERE device_id = ?`,
+		device).Scan(&raw, &rated, &pwm, &phases); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, 0, err
+	}
+	if rated.Valid && rated.Float64 > 0 && rated.Float64 < c {
+		c, src = rated.Float64, "rated_a"
 	}
 	rules := map[string]any{}
 	_ = json.Unmarshal([]byte(raw.String), &rules)
 	for _, k := range []string{"rated_current_a", "install_max_current_a"} {
 		if l, ok := ruleA(rules, k); ok && l < c {
-			c = l
+			c, src = l, k
 		}
 	}
-	return c, nil
+	out := map[string]any{"station_max_a": c, "station_pwm_a": nfloat(pwm), "rated_a": nfloat(rated),
+		"phases": nint(phases), "ceiling_a": c, "ceiling_source": src}
+	if pwm.Valid && pwm.Float64 < c {
+		out["ceiling_a"], out["ceiling_source"] = pwm.Float64, "station_pwm"
+	}
+	return out, c, nil
+}
+
+// stationMax: the static station limit: the settings, lowered by the
+// device's rating and the installation's limit (rules). A limit above it is
+// refused; the station's own PWM varies within a plug-in, so a limit above it
+// is accepted and held to it (limit.capped).
+func (s *Server) stationMax(r *http.Request, device string) (float64, error) {
+	_, c, err := s.ceiling(r, device)
+	return c, err
 }
 
 // stationPhases: phases of the station (settings, rules).

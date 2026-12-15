@@ -40,7 +40,7 @@ func (s *Server) active(r *http.Request, device string) (map[string]any, error) 
 	var (
 		cmd, prio                          int64
 		a                                  float64
-		lw                                 sql.NullFloat64
+		lw, appA                           sql.NullFloat64
 		src                                string
 		starts, expires                    int64
 		applied, delivered, acked, reactMs sql.NullInt64
@@ -48,10 +48,10 @@ func (s *Server) active(r *http.Request, device string) (map[string]any, error) 
 	)
 	now := time.Now().UnixMicro()
 	err := s.db.QueryRowContext(r.Context(), `SELECT command_id, limit_a, source, starts_at, expires_at, applied_at,
-		  delivered_at, acked_at, ack_via, reaction_ms, priority, limit_w FROM limits
+		  delivered_at, acked_at, ack_via, reaction_ms, priority, limit_w, applied_a FROM limits
 		WHERE device_id = ? AND cancelled_at IS NULL AND starts_at <= ? AND expires_at > ?
 		ORDER BY priority DESC, command_id DESC LIMIT 1`, device, now, now).Scan(&cmd, &a, &src, &starts, &expires,
-		&applied, &delivered, &acked, &via, &reactMs, &prio, &lw)
+		&applied, &delivered, &acked, &via, &reactMs, &prio, &lw, &appA)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -66,7 +66,9 @@ func (s *Server) active(r *http.Request, device string) (map[string]any, error) 
 		"source": src, "priority": prio,
 		"starts_at": ts(sql.NullInt64{Int64: starts, Valid: true}), "expires_at": ts(sql.NullInt64{Int64: expires, Valid: true}),
 		"applied_at": ts(applied), "delivered_at": ts(delivered), "confirmed_at": ts(acked),
-		"confirmed_via": nstr(via), "reaction_ms": nint(reactMs)}, nil
+		"confirmed_via": nstr(via), "reaction_ms": nint(reactMs),
+		// the current the device applied (power ack), below limit_a when the station offers less
+		"applied_a": nfloat(appA)}, nil
 }
 
 func (s *Server) setLimit(w http.ResponseWriter, r *http.Request) error {

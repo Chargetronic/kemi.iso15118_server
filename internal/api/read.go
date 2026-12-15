@@ -248,11 +248,17 @@ func (s *Server) device(w http.ResponseWriter, r *http.Request) error {
 		AND ev_soc_start IS NOT NULL ORDER BY started_at DESC LIMIT 1`, device).Scan(&soc, &socAt, &socMode); err == nil {
 		out["last_soc"] = map[string]any{"soc": soc.Float64, "at": ts(socAt), "source": nstr(socMode)}
 	}
-	station, err := s.stationMax(r, device)
+	// static station limit (settings, rules, the device's rating; a limit
+	// above it is refused) and what holds the EV now: the lower of it and the
+	// station's own PWM (ADR-006)
+	ce, _, err := s.ceiling(r, device)
+	station, _ := ce["ceiling_a"].(float64) // the estimate: what holds the EV now
 	if err != nil {
 		return err
 	}
-	out["station_max_a"] = station
+	for k, v := range ce {
+		out[k] = v
+	}
 	limit, err := s.active(r, device)
 	if err != nil {
 		return err

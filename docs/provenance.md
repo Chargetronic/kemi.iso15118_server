@@ -42,6 +42,7 @@ and recorded below with the Imatra commit.
 | 03.12.2026 | `740c4e9` (#26) | gorilla/websocket with the fix for GO-2026-6278 (Kemi's own `go.mod`) | 0.1.0-preview.1 |
 | 03.12.2026 | `bf5c88f` (v0.2.0-preview.1; #24, #34, #35) | ISO 15118-20 AC (EIM), preview, off by default (`ISO20_ENABLED`): engine packages (`secc`, `exi`, `evexi`, `tunnel`, `events`) copied, `cmd/kemi` by hand (MeterInfo from the plug-in record in memory instead of Valkey, the MeterInfo mark in memory), the projector's `iso15118-20` mode, the events schema | 0.1.0-preview.1 |
 | 03.12.2026 | `7ed0b2b` (#30) | the runtime image upgrades the base image's packages (Debian 12: `libpam-modules` CVE-2025-6020, `libzstd1` CVE-2026-124851); in Kemi also the Matter bridge image | 0.1.0-preview.1 |
+| 15.12.2026 | PR #41 (open) | station ceiling (ADR-006): `cp` `station.max_a` (or `station.duty` by IEC 61851-1), `status` `rated_a`/`phases`, power ack `applied_a`; the station's PWM caps the EV (`limit.capped`); below the EV's minimum a pause of the server's (`limit.below_ev_min`); `ev.not_drawing`; engine packages and the ADR copied, `cmd/kemi` by the same patch without Valkey (power and idle marks in memory), `internal/store` by hand (SQLite schema `005_station_ceiling.sql`), `internal/api` in Go (`ceiling`), the events schema | unreleased |
 
 The other way: a fix found in Kemi and proposed to Imatra.
 

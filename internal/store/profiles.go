@@ -179,9 +179,69 @@ func (s *Store) SetPlugIn(ctx context.Context, device string, t *time.Time) erro
 	if t != nil {
 		v = US(*t)
 	}
-	// a new plug-in (or none) clears the phases fallback of the one before
-	_, err := s.db.ExecContext(ctx, `UPDATE devices SET plugged_at = ?, phases_both = 0 WHERE device_id = ?`, v, device)
+	// a new plug-in (or none) clears the phases fallback of the one before;
+	// the station's PWM belongs to the plug-in (cleared with the unplug)
+	q := `UPDATE devices SET plugged_at = ?, phases_both = 0 WHERE device_id = ?`
+	if t == nil {
+		q = `UPDATE devices SET plugged_at = ?, phases_both = 0, station_max_a = NULL WHERE device_id = ?`
+	}
+	_, err := s.db.ExecContext(ctx, q, v, device)
 	return err
+}
+
+// Facts: what the device reported about the station and itself (ADR-006,
+// station ceiling): the station's current by its PWM in this plug-in, the
+// rating and phases of a device with its own controller. Nil: not reported.
+type Facts struct {
+	StationMaxA *float64
+	RatedA      *float64
+	Phases      *int
+}
+
+// DeviceFacts reads them (all nil for an unknown device).
+func (s *Store) DeviceFacts(ctx context.Context, device string) (Facts, error) {
+	var f Facts
+	var sm, ra sql.NullFloat64
+	var ph sql.NullInt64
+	err := s.db.QueryRowContext(ctx, `SELECT station_max_a, rated_a, device_phases FROM devices WHERE device_id = ?`,
+		device).Scan(&sm, &ra, &ph)
+	if errors.Is(err, sql.ErrNoRows) {
+		return f, nil
+	}
+	if sm.Valid {
+		f.StationMaxA = &sm.Float64
+	}
+	if ra.Valid {
+		f.RatedA = &ra.Float64
+	}
+	if ph.Valid {
+		p := int(ph.Int64)
+		f.Phases = &p
+	}
+	return f, err
+}
+
+// SetStationMax: the station's current by its PWM now (nil: none). True when
+// it changed.
+func (s *Store) SetStationMax(ctx context.Context, device string, a *float64) (bool, error) {
+	r, err := s.db.ExecContext(ctx, `UPDATE devices SET station_max_a = ?2 WHERE device_id = ?1 AND station_max_a IS NOT ?2`, device, a)
+	if err != nil {
+		return false, err
+	}
+	n, err := r.RowsAffected()
+	return n > 0, err
+}
+
+// SetRating: the rating and phases a device with its own controller reports
+// with connect (nil: none). True when they changed.
+func (s *Store) SetRating(ctx context.Context, device string, ratedA *float64, phases *int) (bool, error) {
+	r, err := s.db.ExecContext(ctx, `UPDATE devices SET rated_a = ?2, device_phases = ?3
+		WHERE device_id = ?1 AND (rated_a IS NOT ?2 OR device_phases IS NOT ?3)`, device, ratedA, phases)
+	if err != nil {
+		return false, err
+	}
+	n, err := r.RowsAffected()
+	return n > 0, err
 }
 
 // PhasesBoth: the plug-in now is offered both phase modes (an EV left a
