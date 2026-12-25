@@ -6,6 +6,12 @@ Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
 ### Added
 
+- ISO 15118-20 (from Imatra PR #45): the EVPowerProfile of PowerDeliveryReq
+  is checked against the offered schedule in Scheduled mode (V2G20-478,
+  -1559): an entry above the schedule's power or power outside its time span
+  gets FAILED_EVPowerProfileInvalid; 5 s of clock skew are accepted. Event
+  feed: `charging.stopped` with `standby`, `charging.started` with
+  `standby_exit`.
 - Station ceiling in a digital session (ADR-006; from Imatra PR #41): the
   server never gives the EV more than the station carries. Device protocol:
   `cp` `station.max_a` (the station's current by its PWM, IEC 61851-1 Table
@@ -24,6 +30,10 @@ Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
 ### Fixed
 
+- ISO 15118-20 (from Imatra PR #45): PowerDelivery(Start) after
+  PowerDelivery(Standby) was answered FAILED_SequenceError; it now takes the
+  EV out of Standby (V2G20-1393). SessionStop while the EV is being
+  authorized is reported as a failed digital session.
 - docs/architecture.md: the link to Imatra's device data flow.
 
 ## [0.1.0-preview.1] - 2026-12-04
