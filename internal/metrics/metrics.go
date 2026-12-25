@@ -17,7 +17,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 )
 
@@ -150,13 +149,7 @@ func (r *Registry) Histogram(name, help string, bounds []float64) *Histogram {
 
 // Process adds CPU, memory and goroutines of this process.
 func (r *Registry) Process() {
-	r.CounterFunc("process_cpu_seconds_total", "CPU time of the process (user + system).", func() float64 {
-		var u syscall.Rusage
-		if syscall.Getrusage(syscall.RUSAGE_SELF, &u) != nil {
-			return 0
-		}
-		return float64(u.Utime.Sec+u.Stime.Sec) + float64(u.Utime.Usec+u.Stime.Usec)/1e6
-	})
+	r.CounterFunc("process_cpu_seconds_total", "CPU time of the process (user + system).", cpuSeconds)
 	r.Gauge("go_goroutines", "Goroutines.", func() float64 { return float64(runtime.NumGoroutine()) })
 	r.Gauge("go_memstats_heap_inuse_bytes", "Heap in use.", func() float64 {
 		var m runtime.MemStats

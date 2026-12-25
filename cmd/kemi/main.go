@@ -96,6 +96,14 @@ func main() {
 		os.Exit(command(os.Args[1:])) // kemi healthcheck | keys ... | rebuild (cli.go)
 	}
 	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	if err := enroll(log); err != nil { // enroll.go: KEMI_ENROLL_KEY
+		log.Error("enrollment", "err", err)
+		os.Exit(1)
+	}
+	if err := startBroker(log); err != nil { // broker.go: KEMI_BROKER=embedded
+		log.Error("broker", "err", err)
+		os.Exit(1)
+	}
 
 	db, err := store.Open(env("KEMI_DB", "/data/kemi.db"))
 	if err != nil {
