@@ -108,6 +108,7 @@ The power model (Imatra ADR-006, [adr/adr-006-power-model.md](adr/adr-006-power-
 | A pause, basic mode | the PWM off (X1, +12 V), the EV stays plugged in; `limit.applied` when the CP reports it. A device firmware without the pause holds 6 A instead and the feed has `pause.unsupported` |
 | A limit in watts | converted with the session's phases; in basic mode with the station's (`basic_phases` in `limit.changed`) |
 | One phase (`number_phases: 1`) on a three-phase station | offered to the EV at the next session (ISO 15118-2 ServiceDiscovery, ISO 15118-20 ServiceDetail); an EV that leaves the session instead gets both modes for the rest of the plug-in (`phases.rejected`) |
+| The phases change while an ISO 15118-20 EV charges | the loop answer carries EVSENotification ServiceRenegotiation; after PowerDelivery(Stop) and SessionStop(ServiceRenegotiation) the EV is back at ServiceDiscovery in the same session and ServiceDetail offers the new phases; `charging.started` with `service_renegotiation` and `phases` |
 | Profiles: stack levels, TxProfile over TxDefaultProfile, ChargingStationMaxProfile as a cap | the composite schedule and the limits the EV gets match |
 | Kemi restart or Wi-Fi loss in a session | the session survives a restart; without Kemi the device charges on the station's PWM |
 | SoC, departure time, energy | in the device view and the session summary, as the EV reports them |
