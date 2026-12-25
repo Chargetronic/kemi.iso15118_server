@@ -93,7 +93,10 @@ func ListKeys(ctx context.Context, db *sql.DB, w io.Writer) error {
 }
 
 // TakeOverEnvKeys: the keys of KEMI_API_KEYS, all rights, once each; earlier
-// ones no longer listed are revoked.
+// ones no longer listed are revoked. A listed name that already holds an
+// earlier env key gets the new key (the installer or a desktop app may set
+// a new key at a start). A key revoked with the CLI stays revoked while the
+// same key is listed; a CLI key's name is not taken over.
 func TakeOverEnvKeys(ctx context.Context, db *sql.DB, list string, log *slog.Logger) (int, error) {
 	n := 0
 	var listed [][]byte
@@ -105,12 +108,30 @@ func TakeOverEnvKeys(ctx context.Context, db *sql.DB, list string, log *slog.Log
 		}
 		h := hashKey(key)
 		listed = append(listed, h[:])
-		r, err := db.ExecContext(ctx, `INSERT INTO api_keys (name, prefix, hash, rights, source) VALUES (?, ?, ?, ?, 'env')
-			ON CONFLICT DO NOTHING`, name, key[:8], h[:], strings.Join(Rights, ","))
-		if err != nil {
+		var source string
+		var old []byte
+		err := db.QueryRowContext(ctx, `SELECT source, hash FROM api_keys WHERE name = ?`, name).Scan(&source, &old)
+		switch {
+		case err == sql.ErrNoRows:
+			r, err := db.ExecContext(ctx, `INSERT INTO api_keys (name, prefix, hash, rights, source) VALUES (?, ?, ?, ?, 'env')
+				ON CONFLICT DO NOTHING`, name, key[:8], h[:], strings.Join(Rights, ","))
+			if err != nil {
+				return n, err
+			}
+			if a, _ := r.RowsAffected(); a > 0 {
+				n++
+			}
+		case err != nil:
 			return n, err
-		}
-		if a, _ := r.RowsAffected(); a > 0 {
+		case source != "env":
+			log.Warn("KEMI_API_KEYS: the name is taken by a key made with the CLI; skipped", "name", name)
+		case string(old) != string(h[:]):
+			if _, err := db.ExecContext(ctx, `UPDATE api_keys SET prefix = ?, hash = ?, rights = ?, revoked_at = NULL,
+				last_used_at = NULL, created_at = ? WHERE name = ?`, key[:8], h[:], strings.Join(Rights, ","),
+				time.Now().UnixMicro(), name); err != nil {
+				return n, err
+			}
+			log.Info("API key replaced from KEMI_API_KEYS", "name", name)
 			n++
 		}
 	}
