@@ -35,6 +35,8 @@ Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
   EV out of Standby (V2G20-1393). SessionStop while the EV is being
   authorized is reported as a failed digital session.
 - docs/architecture.md: the link to Imatra's device data flow.
+- The Windows build (`GOOS=windows`) compiles again: the process CPU metric
+  uses GetProcessTimes there instead of getrusage.
 
 ## [0.1.0-preview.1] - 2026-12-04
 
