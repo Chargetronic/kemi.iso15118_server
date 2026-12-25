@@ -6,6 +6,14 @@ Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
 ### Added
 
+- Windows and hosts without Mosquitto: a built-in broker (`KEMI_BROKER=embedded`,
+  with the devices' TLS and ACL, the block list and the bridge to the service
+  layer) and enrollment at the service layer at start (`KEMI_ENROLL_KEY`,
+  `KEMI_ENROLL_URL`; a simulator takes only a demo key). The process CPU
+  metric works on Windows (the Windows build failed since the station
+  ceiling change).
+- API: a new `KEMI_API_KEYS` key under a known name replaces the old one
+  (before, the second start kept the old hash and revoked the key).
 - ISO 15118-20 (from Imatra PR #45): the EVPowerProfile of PowerDeliveryReq
   is checked against the offered schedule in Scheduled mode (V2G20-478,
   -1559): an entry above the schedule's power or power outside its time span
