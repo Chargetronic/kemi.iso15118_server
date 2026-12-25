@@ -6,6 +6,15 @@ Fixes carried over from Imatra: [docs/provenance.md](docs/provenance.md).
 
 ### Added
 
+- ISO 15118-20: one or three phases as in ISO 15118-2. A session on a
+  three-phase station is offered one phase at ServiceDetail when the profile
+  in force asks for it (`number_phases: 1`) or the rule `phases_auto` picks
+  it: single-phase parameter sets, and the powers, the loop and the cache
+  pair count one phase. Before, -20 always offered the station's phases. An
+  EV that leaves after ServiceDetail gets both modes for the rest of the
+  plug-in (`phases.rejected`), as in -2. A change during charging is not
+  done yet (the next session takes it).
+
 - Windows and hosts without Mosquitto: a built-in broker (`KEMI_BROKER=embedded`,
   with the devices' TLS and ACL, the block list and the bridge to the service
   layer) and enrollment at the service layer at start (`KEMI_ENROLL_KEY`,
